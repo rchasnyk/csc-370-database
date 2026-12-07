@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS `Items`(
     `RequiredAccessLevel` INT NOT NULL DEFAULT 1,
     `Item_Value` DECIMAL(10,2) DEFAULT NULL,
     PRIMARY KEY (`ID`),
+    INDEX idx_items_building (`Building_ID`), # B+-tree index for lookups by building
     FOREIGN KEY (`Owner_ID`) REFERENCES `Owners`(`ID`),
     FOREIGN KEY (`Room_number`, `Building_ID`) REFERENCES `Room`(`Number`, `Building_ID`),
     FOREIGN KEY (`RequiredAccessLevel`) REFERENCES `AccessLevel`(`ID`),
@@ -542,6 +543,13 @@ FROM Items i
 JOIN AccessLevel a ON i.RequiredAccessLevel = a.ID
 WHERE a.`Rank` <= 2;
 
+# Report: number of items and total value in each building (grouped, no per-item values)
+CREATE OR REPLACE VIEW `InventoryByBuilding` AS
+SELECT b.Name AS Building, COUNT(i.ID) AS NumItems, COALESCE(SUM(i.Item_Value), 0) AS TotalValue
+FROM Buildings b
+LEFT JOIN Items i ON i.Building_ID = b.ID
+GROUP BY b.ID, b.Name;
+
 # One user for each type of group
 CREATE USER IF NOT EXISTS 'student_user'@'%' IDENTIFIED BY 'student_pw';
 CREATE USER IF NOT EXISTS 'employee_user'@'%' IDENTIFIED BY 'employee_pw';
@@ -560,6 +568,7 @@ GRANT EXECUTE ON PROCEDURE `Inventory`.`SignOutItem` TO 'employee_user'@'%';
 GRANT EXECUTE ON PROCEDURE `Inventory`.`SignInItem` TO 'employee_user'@'%';
 GRANT EXECUTE ON PROCEDURE `Inventory`.`MoveItem` TO 'employee_user'@'%';
 GRANT EXECUTE ON PROCEDURE `Inventory`.`TransferItem` TO 'employee_user'@'%';
+GRANT SELECT ON `Inventory`.`InventoryByBuilding` TO 'employee_user'@'%';
 
 # Admins have full access, only they can change groups or delete records
 GRANT ALL PRIVILEGES ON `Inventory`.* TO 'admin_user'@'%';
