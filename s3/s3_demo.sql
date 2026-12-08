@@ -1,6 +1,6 @@
 USE `Inventory`;
 
-# Transactions (run as root)
+# Transactions (root)
 
 # Sign out: Alice (level 1) signs out the Projector (level 1)
 CALL SignOutItem(4, 1, 'Projector signed out by Alice');
@@ -46,7 +46,7 @@ SHOW GRANTS FOR 'student_user'@'%';
 SHOW GRANTS FOR 'employee_user'@'%';
 SHOW GRANTS FOR 'admin_user'@'%';
 
-# Log in as student_user (password student_pw):
+# As student_user:
 # SELECT * FROM Level1Items;            -- works, only level 1 items
 # CALL SignOutItem(4, 1, 'test');        -- works
 # CALL SignInItem(4);                    -- works
@@ -54,28 +54,25 @@ SHOW GRANTS FOR 'admin_user'@'%';
 # DELETE FROM Items WHERE ID = 1;        -- denied
 # CALL MoveItem(1, 250, 1);              -- denied
 
-# Log in as employee_user (password employee_pw):
+# As employee_user:
 # SELECT * FROM Level2Items;            -- works, level 1 and 2 items
 # CALL MoveItem(1, 250, 1);              -- works
-# SELECT * FROM Items;                  -- denied, would show level 3 items and values
+# SELECT * FROM Items;                  -- denied
 # UPDATE Items SET Item_Value = 0;       -- denied
 # CALL AddOwnerToGroup(4, 3);            -- denied
 
-# Log in as admin_user (password admin_pw):
+# As admin_user:
 # CALL AddOwnerToGroup(2, 3);            -- works
 # CALL RemoveOwnerFromGroup(2, 3);       -- works
 
-# Grant and revoke check (run as root)
+# Grant and revoke check (root)
 
 # Take MoveItem away from employees
 REVOKE EXECUTE ON PROCEDURE `Inventory`.`MoveItem` FROM 'employee_user'@'%';
 SHOW GRANTS FOR 'employee_user'@'%';
-# As employee_user: CALL MoveItem(1, 250, 1);  -- now denied
-
 # Give it back
 GRANT EXECUTE ON PROCEDURE `Inventory`.`MoveItem` TO 'employee_user'@'%';
 SHOW GRANTS FOR 'employee_user'@'%';
-# As employee_user: CALL MoveItem(1, 116, 1);  -- works again (back to room 116)
 
 # Privileged view: employees see totals per building but not each item's value
 SELECT * FROM InventoryByBuilding;
@@ -146,15 +143,8 @@ SELECT i.Name, b.Name AS Building
 FROM Items i
 JOIN Buildings b ON i.Building_ID = b.ID
 WHERE i.Building_ID = 3;
-# Both plans use idx_items_building: MySQL pushes the selection down below the join
-
-# Isolation (two terminals, both as root)
-# Terminal 1: SET TRANSACTION ISOLATION LEVEL SERIALIZABLE; START TRANSACTION;
-#             SELECT IsAvailable FROM Items WHERE ID = 4;
-# Terminal 2: CALL SignOutItem(4, 4, 'test');   -- waits for terminal 1
-# Terminal 1: COMMIT;                          -- terminal 2 now finishes
+# Both plans use idx_items_building and MySQL pushes the selection down below the join
 
 # Durability and log recovery
 # 1 = the redo log is written to disk at every COMMIT, so committed changes survive a crash
 SHOW VARIABLES LIKE 'innodb_flush_log_at_trx_commit';
-# The failed calls earlier (e.g. MoveItem to room 999) are undone with the undo log by ROLLBACK

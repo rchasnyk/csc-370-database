@@ -329,6 +329,12 @@ CREATE PROCEDURE IF NOT EXISTS SignOutItem(
     IN p_notes TEXT
 )
 BEGIN
+
+    DECLARE v_available BOOLEAN DEFAULT NULL;
+    DECLARE v_roomnumber INT;
+    DECLARE v_building INT;
+    DECLARE v_entry INT;
+
     # Undo the whole transaction if any statement fails
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -339,12 +345,11 @@ BEGIN
     SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
     START TRANSACTION;
 
-    SET @available = NULL;
-    SELECT IsAvailable INTO @available
+    SELECT IsAvailable, Room_number, Building_ID INTO v_available, v_roomnumber, v_building
     FROM Items
     WHERE ID = p_item_id;
 
-    IF @available IS NULL OR @available = FALSE THEN
+    IF v_available IS NULL OR v_available = FALSE THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Item does not exist or is already signed out.';
     END IF;
@@ -369,15 +374,13 @@ BEGIN
             SET MESSAGE_TEXT = 'Owner does not have required access level for this item.';
     END IF;
 
-    SELECT COALESCE(MAX(EntryID), 0) + 1 INTO @entry
+    SELECT COALESCE(MAX(EntryID), 0) + 1 INTO v_entry
     FROM ItemHistory
     WHERE Item_ID = p_item_id;
 
     # UpdateItemAvailabileOnInsert trigger sets IsAvailable to FALSE
     INSERT INTO ItemHistory (EntryID, Item_ID, EntryDate, Owner_ID, Room_number, Building_ID, DateSignedOut, Notes)
-    SELECT @entry, ID, CURRENT_DATE(), p_owner_id, Room_number, Building_ID, CURRENT_DATE(), p_notes
-    FROM Items
-    WHERE ID = p_item_id;
+    VALUES(v_entry, p_item_id, CURRENT_DATE(), p_owner_id, v_roomnumber, v_building, CURRENT_DATE(), p_notes);
 
     COMMIT;
 END$
