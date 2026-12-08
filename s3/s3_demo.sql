@@ -75,7 +75,7 @@ SHOW GRANTS FOR 'employee_user'@'%';
 # Give it back
 GRANT EXECUTE ON PROCEDURE `Inventory`.`MoveItem` TO 'employee_user'@'%';
 SHOW GRANTS FOR 'employee_user'@'%';
-# As employee_user: CALL MoveItem(1, 250, 1);  -- works again
+# As employee_user: CALL MoveItem(1, 116, 1);  -- works again (back to room 116)
 
 # Privileged view: employees see totals per building but not each item's value
 SELECT * FROM InventoryByBuilding;
