@@ -57,6 +57,7 @@ SHOW GRANTS FOR 'admin_user'@'%';
 # Log in as employee_user (password employee_pw):
 # SELECT * FROM Level2Items;            -- works, level 1 and 2 items
 # CALL MoveItem(1, 250, 1);              -- works
+# SELECT * FROM Items;                  -- denied, would show level 3 items and values
 # UPDATE Items SET Item_Value = 0;       -- denied
 # CALL AddOwnerToGroup(4, 3);            -- denied
 

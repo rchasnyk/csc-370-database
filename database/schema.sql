@@ -560,10 +560,8 @@ GRANT SELECT ON `Inventory`.`Level1Items` TO 'student_user'@'%';
 GRANT EXECUTE ON PROCEDURE `Inventory`.`SignOutItem` TO 'student_user'@'%';
 GRANT EXECUTE ON PROCEDURE `Inventory`.`SignInItem` TO 'student_user'@'%';
 
-# Employees can see level 2 items, read inventory, and move/transfer items
+# Employees can see level 1 and 2 items and move/transfer items
 GRANT SELECT ON `Inventory`.`Level2Items` TO 'employee_user'@'%';
-GRANT SELECT ON `Inventory`.`Items` TO 'employee_user'@'%';
-GRANT SELECT ON `Inventory`.`ItemHistory` TO 'employee_user'@'%';
 GRANT EXECUTE ON PROCEDURE `Inventory`.`SignOutItem` TO 'employee_user'@'%';
 GRANT EXECUTE ON PROCEDURE `Inventory`.`SignInItem` TO 'employee_user'@'%';
 GRANT EXECUTE ON PROCEDURE `Inventory`.`MoveItem` TO 'employee_user'@'%';
